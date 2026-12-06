@@ -6,20 +6,17 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
-permissions:
-  contents: write
-  pages: write
-  id-token: write
 concurrency:
   group: github-pages
   cancel-in-progress: false
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  refresh:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.rankings.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,14 +35,27 @@ jobs:
           git add site/rankings-data.js site/rankings.html
           git commit -m 'Refresh medal ranking snapshot'
           git push origin HEAD:main
+  deploy:
+    needs: refresh
+    if: github.event_name != 'schedule' || needs.refresh.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/configure-pages@v5
-        if: github.event_name != 'schedule' || steps.rankings.outputs.changed == 'true'
         with:
           enablement: true
       - uses: actions/upload-pages-artifact@v4
-        if: github.event_name != 'schedule' || steps.rankings.outputs.changed == 'true'
         with:
           path: site
       - uses: actions/deploy-pages@v4
-        if: github.event_name != 'schedule' || steps.rankings.outputs.changed == 'true'
         id: deployment

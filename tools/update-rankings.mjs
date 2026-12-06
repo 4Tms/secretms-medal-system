@@ -1,12 +1,21 @@
 import {readFile, writeFile, rename} from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 
 const target=path.resolve(process.argv[2] || 'rankings-data.js');
 const source='https://secretms.com/rankings/medal';
 let payload;
 for(let attempt=0;attempt<3;attempt++){
   try{
+    if(process.platform==='win32'){
+      // Windows builds the upstream certificate chain through its system trust
+      // store (including intermediate retrieval), without disabling TLS checks.
+      const command="$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);$r=Invoke-WebRequest -UseBasicParsing -Uri 'https://secretms.com/rankings/medal' -MaximumRedirection 0 -TimeoutSec 30 -Headers @{Accept='application/json'};[Console]::Write($r.Content)";
+      const {stdout}=await promisify(execFile)('powershell.exe',['-NoProfile','-NonInteractive','-Command',command],{timeout:35000,maxBuffer:8_000_000,encoding:'utf8',windowsHide:true});
+      payload=JSON.parse(stdout);break;
+    }
     const response=await fetch(source,{
       headers:{'User-Agent':'MedalSys/1.1.1 (public medal rankings refresh)','Accept':'application/json'},
       signal:AbortSignal.timeout(30000),redirect:'error'
