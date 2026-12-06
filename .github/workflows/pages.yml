@@ -2,10 +2,12 @@ name: Publish website
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'tools/update-rankings.mjs', '.github/workflows/pages.yml']
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -14,16 +16,36 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Refresh public medal rankings
+        id: rankings
+        run: node tools/update-rankings.mjs site/rankings-data.js
+      - name: Save changed ranking snapshot
+        if: steps.rankings.outputs.changed == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/rankings-data.js site/rankings.html
+          git commit -m 'Refresh medal ranking snapshot'
+          git push origin HEAD:main
       - uses: actions/configure-pages@v5
+        if: github.event_name != 'schedule' || steps.rankings.outputs.changed == 'true'
         with:
           enablement: true
       - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'schedule' || steps.rankings.outputs.changed == 'true'
         with:
           path: site
       - uses: actions/deploy-pages@v4
+        if: github.event_name != 'schedule' || steps.rankings.outputs.changed == 'true'
         id: deployment
