@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: ['site/**', 'tools/update-rankings.mjs', '.github/workflows/pages.yml']
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 22 * * *'
   workflow_dispatch:
 concurrency:
   group: github-pages
@@ -59,3 +59,4 @@ jobs:
           path: site
       - uses: actions/deploy-pages@v4
         id: deployment
+
