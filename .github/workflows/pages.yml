@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: ['site/**', 'tools/update-rankings.mjs', '.github/workflows/pages.yml']
   schedule:
-    - cron: '17 22 * * *'
+    - cron: '0 16 * * *'
   workflow_dispatch:
 concurrency:
   group: github-pages
