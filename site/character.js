@@ -6,8 +6,13 @@ function updateCharacterPortrait(name) {
   if (portraitCharacter === name) return;
   portraitCharacter = name;
   const image = $('character-display-image');
+  const portrait = $('character-portrait');
+  portrait.classList.remove('is-default-portrait');
+  image.removeAttribute('aria-describedby');
   image.onerror = () => {
     image.onerror = null;
+    portrait.classList.add('is-default-portrait');
+    image.setAttribute('aria-describedby', 'character-portrait-tip');
     image.src = 'assets/characters/default.gif';
     image.alt = name + ' 的預設人物';
   };
